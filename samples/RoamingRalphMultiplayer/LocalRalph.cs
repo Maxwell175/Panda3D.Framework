@@ -19,7 +19,7 @@ internal sealed class LocalRalph : IDisposable
     public LocalRalph(IActorLoader actors, ICollisionWorld collisions, NodePath sceneRoot, string modelRoot, LPoint3f start)
     {
         _avatar = new RalphAvatar(actors, sceneRoot, modelRoot);
-        _avatar.Node.SetPos(start.GetX(), start.GetY(), start.GetZ() + StartHeight);
+        _avatar.Node.SetPos(start.X, start.Y, start.Z + StartHeight);
         _body = new RalphBody(_avatar.Node, collisions, sceneRoot);
     }
 

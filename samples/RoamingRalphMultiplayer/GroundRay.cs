@@ -31,5 +31,5 @@ internal sealed class GroundRay
 
     /// <summary>Terrain surface height (in <paramref name="space"/>) below the node, or null for no hit this frame.</summary>
     public float? SurfaceZ(NodePath space, string terrainName)
-        => _query.NearestInto(terrainName) is { } hit ? hit.GetSurfacePoint(space).GetZ() : null;
+        => _query.NearestInto(terrainName) is { } hit ? hit.GetSurfacePoint(space).Z : null;
 }

@@ -21,8 +21,7 @@ internal static class Models
     public static string Mount()
     {
         var bundle = Path.Combine(AppContext.BaseDirectory, BundleName);
-        if (!VirtualFileSystem.GetGlobalPtr().Mount(
-                Filename.FromOsSpecific(bundle), Filename.FromOsSpecific(Root), 0))
+        if (!VirtualFileSystem.GetGlobalPtr().Mount(bundle, Root, 0))
             throw new FileNotFoundException($"Could not mount the model bundle '{bundle}'. Build the project to produce it.");
         return Root;
     }

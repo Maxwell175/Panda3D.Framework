@@ -65,7 +65,7 @@ internal sealed class RoamingRalphDemo(
 
     void LoadWorld(string root)
     {
-        var world = new NodePath(new Loader("roaming-ralph").LoadSync(Filename.FromOsSpecific(Model(root, "world.bam"))));
+        var world = new NodePath(new Loader("roaming-ralph").LoadSync(Model(root, "world.bam")));
         world.ReparentTo(scene.Root);
         _view.ClearColor = new LVecBase4f(0.53f, 0.80f, 0.92f, 1f);   // sky
     }
@@ -81,7 +81,7 @@ internal sealed class RoamingRalphDemo(
         var start = scene.Root.Find("**/start_point").GetPos();
         _ralph.Node.ReparentTo(scene.Root);
         _ralph.Node.SetScale(RalphScale);
-        _ralph.Node.SetPos(start.GetX(), start.GetY(), start.GetZ() + StartHeight);
+        _ralph.Node.SetPos(start.X, start.Y, start.Z + StartHeight);
 
         _floater = _ralph.Node.AttachNewNode("floater");
         _floater.SetZ(LookAtHeight);
@@ -193,7 +193,7 @@ internal sealed class RoamingRalphDemo(
         var camera = _view.Camera.Node;
         var move = _move.Value;
         // CompositeVectorBinding is +X-right; the original sample turns left on a positive heading, so negate.
-        float turn = -move.GetX(), forward = move.GetY();
+        float turn = -move.X, forward = move.Y;
 
         if (_cameraOrbit.Value != 0f)
             camera.SetX(camera, _cameraOrbit.Value * OrbitSpeed * dt);
@@ -232,7 +232,7 @@ internal sealed class RoamingRalphDemo(
     void DropToTerrain(ICollisionQuery ground, NodePath node, float offset)
     {
         if (ground.NearestInto(Terrain) is { } hit)
-            node.SetZ(hit.GetSurfacePoint(scene.Root).GetZ() + offset);
+            node.SetZ(hit.GetSurfacePoint(scene.Root).Z + offset);
     }
 
     void UpdateAnimation(float forward, float turn)
@@ -292,8 +292,7 @@ internal sealed class RoamingRalphDemo(
     static string MountModels()
     {
         var bundle = Path.Combine(AppContext.BaseDirectory, BundleName);
-        if (!VirtualFileSystem.GetGlobalPtr().Mount(
-                Filename.FromOsSpecific(bundle), Filename.FromOsSpecific(ModelRoot), 0))
+        if (!VirtualFileSystem.GetGlobalPtr().Mount(bundle, ModelRoot, 0))
             throw new FileNotFoundException($"Could not mount the model bundle '{bundle}'. Build the project to produce it.");
         return ModelRoot;
     }

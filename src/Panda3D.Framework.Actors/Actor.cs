@@ -200,7 +200,7 @@ internal sealed class Actor : IActor, IActorRig
         state.AnimationFiles[name] = filename;
         try
         {
-            var control = state.Bundle.LoadBindAnim(_loader, ActorLoader.ToFilename(filename), _hierarchyFlags, state.Subset, allow_async: false);
+            var control = state.Bundle.LoadBindAnim(_loader, filename, _hierarchyFlags, state.Subset, allow_async: false);
             control.WaitPending();
             if (!control.HasAnim())
                 throw new InvalidOperationException($"Animation '{name}' loaded but did not bind an AnimBundle.");

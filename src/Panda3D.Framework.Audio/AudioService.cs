@@ -28,13 +28,13 @@ internal sealed class AudioService : IAudio, IDisposable
     public ISound LoadSfx(string path, bool positional = false)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return Wrap(Sfx.GetSound(Filename.FromOsSpecific(path), positional));
+        return Wrap(Sfx.GetSound(path, positional));
     }
 
     public ISound LoadMusic(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return Wrap(Music.GetSound(Filename.FromOsSpecific(path), positional: false));
+        return Wrap(Music.GetSound(path, positional: false));
     }
 
     public ISound Wrap(AudioSound sound)

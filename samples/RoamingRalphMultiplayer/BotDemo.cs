@@ -128,7 +128,7 @@ internal sealed class BotDemo(
 
         string bam = Models.At(modelRoot, "world.bam");
         Console.WriteLine($"Loading {bam} from the mounted bundle.");
-        var world = new NodePath(new Loader("bot").LoadSync(Filename.FromOsSpecific(bam)));
+        var world = new NodePath(new Loader("bot").LoadSync(bam));
 
         world.StripToCollision();                                         // empty visuals; hierarchy survives
         world.ReparentTo(scene.Root);

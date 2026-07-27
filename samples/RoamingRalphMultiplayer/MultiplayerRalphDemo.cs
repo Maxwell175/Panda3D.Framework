@@ -103,7 +103,7 @@ internal sealed class MultiplayerRalphDemo(
         float dt = (float)frame.Dt;
         var input = _move.Value;
         // CompositeVectorBinding is +X-right; the original sample turns left on a positive heading, so negate.
-        float turn = -input.GetX(), forward = input.GetY();
+        float turn = -input.X, forward = input.Y;
 
         _localRalph.Update(turn, forward, dt);
         _localRalph.SnapToTerrain();
@@ -140,7 +140,7 @@ internal sealed class MultiplayerRalphDemo(
     void LoadWorld()
     {
         var world = new NodePath(new Loader("mp-ralph").LoadSync(
-            Filename.FromOsSpecific(Models.At(_modelRoot, "world.bam"))));
+            Models.At(_modelRoot, "world.bam")));
         world.ReparentTo(scene.Root);
         _view.ClearColor = new LVecBase4f(0.53f, 0.80f, 0.92f, 1f);   // sky
     }

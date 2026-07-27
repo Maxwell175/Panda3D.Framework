@@ -51,8 +51,6 @@ internal sealed class ActorLoader : IActorLoader
         return new PandaTask<IActor>(LoadMultipart(parts, options));
     }
 
-    internal static Filename ToFilename(string path) => Filename.FromOsSpecific(path);
-
     Actor LoadMultipart(IReadOnlyDictionary<string, ActorPart> parts, ActorOptions options)
     {
         if (parts.Count == 0)
@@ -140,7 +138,7 @@ internal sealed class ActorLoader : IActorLoader
         if (string.IsNullOrWhiteSpace(model))
             throw new ArgumentException("Model filename must be non-empty.", nameof(model));
 
-        var rootNode = _loader.LoadSync(ToFilename(model));
+        var rootNode = _loader.LoadSync(model);
         var root = new NodePath(rootNode);
         var character = FindCharacter(root);
         var bundleHandle = character.GetNumBundles() > 0

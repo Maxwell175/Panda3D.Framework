@@ -18,7 +18,7 @@ internal sealed class BotRalph
     public BotRalph(ICollisionWorld collisions, NodePath sceneRoot, LPoint3f start)
     {
         var node = sceneRoot.AttachNewNode("bot");
-        node.SetPos(start.GetX(), start.GetY(), start.GetZ() + StartHeight);
+        node.SetPos(start.X, start.Y, start.Z + StartHeight);
         _body = new RalphBody(node, collisions, sceneRoot);
     }
 
