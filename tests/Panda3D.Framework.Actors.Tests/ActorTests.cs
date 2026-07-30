@@ -74,6 +74,44 @@ public sealed class ActorTests
     }
 
     [Fact]
+    public void BindAnimAddsAClipAfterTheActorIsBuilt()
+    {
+        // Loaded knowing only about "walk" — the case BindAnim exists for, where the clip set is not
+        // decided when the model is.
+        using var actor = new ActorLoader().Load(RalphModel, new AnimClip("walk", RalphWalk));
+        Assert.DoesNotContain("run", actor.Anims);
+
+        var run = actor.BindAnim("run", RalphRun);
+
+        Assert.Contains("run", actor.Anims);
+        Assert.True(run.HasAnim(), "the late-bound clip should bind an AnimBundle");
+        Assert.True(run.GetNumFrames() > 0);
+        Assert.Same(run, actor.Anim("run"));
+
+        run.Loop(true);
+        Assert.True(run.IsPlaying());
+        run.Stop();
+    }
+
+    [Fact]
+    public void BindAnimReachesOnlyTheNamedPart()
+    {
+        // The documented limit, asserted rather than described: MakeSubpart copies the parent's clips at
+        // the moment it is made, so one bound afterwards is on the parent and nowhere else. A caller that
+        // wants it on both binds it twice.
+        using var actor = new ActorLoader().Load(RalphModel, new AnimClip("walk", RalphWalk));
+        actor.Rig.MakeSubpart("upper", new SubpartDef(new[] { "*" }, Array.Empty<string>()));
+
+        actor.BindAnim("run", RalphRun);
+
+        Assert.True(actor.TryAnim("run", out _));
+        Assert.False(actor.TryAnim("run", out _, "upper"));
+
+        actor.BindAnim("run", RalphRun, "upper");
+        Assert.True(actor.TryAnim("run", out _, "upper"));
+    }
+
+    [Fact]
     public void BlendHelpersSetNativePartBundleWeights()
     {
         using var actor = LoadRalph();

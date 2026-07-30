@@ -192,6 +192,13 @@ internal sealed class Actor : IActor, IActorRig
             BindAnimation(state, anim.Key, anim.Value);
     }
 
+    public IAnimControl BindAnim(string anim, string filename, string part = ActorDefaults.DefaultPart)
+    {
+        var state = GetPartState(part);
+        BindAnimation(state, anim, filename);
+        return state.Controls[anim];
+    }
+
     void BindAnimation(PartState state, string name, string filename)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Animation name must be non-empty.", nameof(name));

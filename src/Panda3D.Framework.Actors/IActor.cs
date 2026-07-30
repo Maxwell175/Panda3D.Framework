@@ -25,6 +25,14 @@ public interface IActor : IDisposable
     /// <summary>The names of the actor's animations.</summary>
     IReadOnlyCollection<string> Anims { get; }
 
+    /// <summary>
+    /// Load and bind an animation onto a part after the actor was built, and return its control.
+    /// </summary>
+    /// <param name="anim">The name the clip answers to in <see cref="Anim"/> and <see cref="TryAnim"/>.</param>
+    /// <param name="filename">The animation file.</param>
+    /// <param name="part">Which part to bind it to.</param>
+    IAnimControl BindAnim(string anim, string filename, string part = ActorDefaults.DefaultPart);
+
     /// <summary>Enable animation blending on a part.</summary>
     void EnableBlend(string part = ActorDefaults.DefaultPart);
 
