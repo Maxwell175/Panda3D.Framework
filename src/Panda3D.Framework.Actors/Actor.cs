@@ -103,7 +103,13 @@ internal sealed class Actor : IActor, IActorRig
         var state = GetPartState(part);
 
         var characterJoint = state.Character.FindJoint(joint);
-        var node = Node.AttachNewNode($"{joint}-exposed");
+
+        // Under the part's own Character, not the actor root: AddNetTransform writes the joint's net
+        // transform, which is relative to the owning Character. Parented at the root that is correct only
+        // while the Character sits at the root — false for any part attached to another, which then poses
+        // the joint in the wrong frame with every call still succeeding. Panda's own Actor.exposeJoint
+        // attaches to partBundleNP for the same reason.
+        var node = new NodePath(state.Character).AttachNewNode($"{joint}-exposed");
         bool ok = local ? characterJoint.AddLocalTransform(node.Node()) : characterJoint.AddNetTransform(node.Node());
         if (!ok)
         {
@@ -122,7 +128,10 @@ internal sealed class Actor : IActor, IActorRig
         if (_controls.TryGetValue(key, out var existing))
             return existing;
 
-        var node = Node.AttachNewNode($"{joint}-control");
+        // Under the part's Character, for the same reason ExposeJoint is: PartBundle::control_joint reads
+        // the node's transform in the Character's space, so a control node parented anywhere else poses
+        // the joint by however far the two frames differ.
+        var node = new NodePath(GetPartState(part).Character).AttachNewNode($"{joint}-control");
         if (!Part(part).ControlJoint(joint, node.Node()))
         {
             node.RemoveNode();

@@ -336,6 +336,44 @@ public sealed class ActorTests
         }
     }
 
+    [Fact]
+    public void ExposedAndControlledJointsHangUnderTheirOwnPart()
+    {
+        // Exposed/controlled joint nodes carry a transform in their Character's space, so they must hang
+        // under that Character, not the actor root — the same node only for a single-part actor. A
+        // multipart actor otherwise poses/reads the joint in the wrong frame, and every call still
+        // succeeds (see Actor.ExposeJoint).
+        using var actor = LoadRalph();
+        string joint = FirstJoint(actor.Rig.Part());
+        string bundle = actor.Rig.Part().GetName();
+
+        Assert.True(HasAncestor(actor.Rig.ExposeJoint(joint), bundle),
+                    "an exposed joint must hang under the Character whose joint it tracks");
+        Assert.True(HasAncestor(actor.Rig.ControlJoint(joint), bundle),
+                    "a controlled joint must hang under the Character whose joint it poses");
+    }
+
+    static string FirstJoint(PartBundle bundle)
+    {
+        IPartGroup group = bundle;
+        while (group.GetNumChildren() > 0)
+        {
+            IPartGroup child = group.GetChild(0);
+            if (child.IsCharacterJoint()) return child.GetName();
+            group = child;
+        }
+
+        throw new InvalidOperationException("the test model has no joints");
+    }
+
+    static bool HasAncestor(NodePath node, string bundle)
+    {
+        for (NodePath at = node.GetParent(); !at.IsEmpty(); at = at.GetParent())
+            if (at.Node().CastTo<Character>()?.GetBundle(0).GetName() == bundle) return true;
+
+        return false;
+    }
+
     static IActor LoadRalph() => new ActorLoader().Load(RalphModel, RalphAnims());
 
     static IReadOnlyDictionary<string, string> RalphAnims() => new Dictionary<string, string>
