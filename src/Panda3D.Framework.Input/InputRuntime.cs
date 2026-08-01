@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using Panda3D.Core;
 
 namespace Panda3D.Framework.Input;
@@ -14,8 +14,20 @@ internal sealed class InputRuntime
     readonly List<InputContext> _contexts = new();
     IInputSampler? _sampler;
 
+    // Reused across frames rather than reallocated in Evaluate (which runs every frame): the original
+    // built a HashSet plus a LINQ Where/OrderByDescending and per-context/per-action iterators each time.
+    readonly HashSet<ButtonId> _claimed = new();
+    readonly List<InputContext> _ordered = new();
+    static readonly Comparison<InputContext> ByPriority = (a, b) => b.Priority.CompareTo(a.Priority);
+
     /// <summary>Set the device sampler.</summary>
-    public void SetSampler(IInputSampler sampler) => _sampler = sampler;
+    public void SetSampler(IInputSampler sampler)
+    {
+        _sampler = sampler;
+        _claimedSampler = null;
+    }
+
+    ClaimedSampler? _claimedSampler;
 
     public InputContext AddContext(string name, int priority)
     {
@@ -31,17 +43,33 @@ internal sealed class InputRuntime
     {
         if (_sampler is null) return;
 
-        var claimed = new HashSet<ButtonId>();
-        foreach (var context in _contexts.Where(c => c.Enabled).OrderByDescending(c => c.Priority))
+        // Once a frame, before any binding asks for a device.
+        if (_sampler is DeviceSampler sampler) sampler.BeginFrame();
+
+        _claimed.Clear();
+        _ordered.Clear();
+        for (int i = 0; i < _contexts.Count; i++)
+            if (_contexts[i].Enabled) _ordered.Add(_contexts[i]);
+
+        // Sort in place with a cached comparison. List.Sort is unstable unlike OrderByDescending, but that
+        // only reorders equal-priority contexts, which have no defined order relative to each other anyway.
+        _ordered.Sort(ByPriority);
+
+        // One sampler for the whole frame rather than one per context: it reads the same claimed set,
+        // which is filled as the loop goes.
+        IInputSampler scoped = _claimedSampler ??= new ClaimedSampler(_sampler, _claimed);
+
+        for (int c = 0; c < _ordered.Count; c++)
         {
-            IInputSampler scoped = claimed.Count == 0 ? _sampler : new ClaimedSampler(_sampler, claimed);
-            foreach (var action in context.Actions)
+            InputContext context = _ordered[c];
+            IReadOnlyList<InputAction> actions = context.Actions;
+            for (int a = 0; a < actions.Count; a++)
             {
-                if (action.Enabled)
-                    action.Evaluate(scoped, dt);
+                InputAction action = actions[a];
+                if (action.Enabled) action.Evaluate(_claimed.Count == 0 ? _sampler : scoped, dt);
             }
-            foreach (var button in context.BoundButtons())
-                claimed.Add(button);
+
+            context.CollectButtons(_claimed);
         }
     }
 }

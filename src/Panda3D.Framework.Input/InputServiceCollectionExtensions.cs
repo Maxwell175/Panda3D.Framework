@@ -42,7 +42,7 @@ public static class InputServiceCollectionExtensions
                 return mainInput?.Watcher;
             }
 
-            runtime.SetSampler(new DeviceSampler(MainWatcher, InputDeviceManager.GetGlobalPtr()));
+            runtime.SetSampler(new DeviceSampler(MainWatcher, sp.GetRequiredService<IDevices>()));
             return () =>
             {
                 registry.CaptureAll();   // snapshot last-frame state before the traversal updates it

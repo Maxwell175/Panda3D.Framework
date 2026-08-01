@@ -33,16 +33,19 @@ public sealed class ButtonAction : InputAction
     public IObservable<Unit> Pressed => _pressed;
     public IObservable<Unit> Released => _released;
 
-    internal override IEnumerable<ButtonId> BoundButtons()
+    internal override void CollectButtons(HashSet<ButtonId> into)
     {
-        foreach (var b in Bindings) yield return b.Button;
+        for (int i = 0; i < Bindings.Count; i++) into.Add(Bindings[i].Button);
     }
 
     internal override void Evaluate(IInputSampler sampler, float dt)
     {
         bool down = false;
-        foreach (var b in Bindings)
+        // Indexed: Bindings is an IList<T>, so foreach boxes the List's struct enumerator — a per-frame
+        // allocation per action.
+        for (int i = 0; i < Bindings.Count; i++)
         {
+            var b = Bindings[i];
             if (sampler.IsDown(b.Button)) { down = true; break; }
         }
 

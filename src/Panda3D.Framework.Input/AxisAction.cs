@@ -21,8 +21,11 @@ public sealed class AxisAction : InputAction
     internal override void Evaluate(IInputSampler sampler, float dt)
     {
         float best = 0f;
-        foreach (var b in Bindings)
+        // Indexed: Bindings is an IList<T>, so foreach boxes the List's struct enumerator — a per-frame
+        // allocation per action.
+        for (int i = 0; i < Bindings.Count; i++)
         {
+            var b = Bindings[i];
             if (b is IAxisEvaluable e)
             {
                 float v = e.Evaluate(sampler);

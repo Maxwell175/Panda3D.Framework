@@ -14,6 +14,7 @@ public abstract class InputAction
     /// <summary>Update polling state and raise events from the current device sample.</summary>
     internal abstract void Evaluate(IInputSampler sampler, float dt);
 
-    /// <summary>The physical buttons this action reads, for context contention (higher priority claims them).</summary>
-    internal virtual IEnumerable<ButtonId> BoundButtons() => Array.Empty<ButtonId>();
+    /// <summary>Adds the physical buttons this action reads to <paramref name="into"/>, for context
+    /// contention (higher priority claims them). Most actions bind none.</summary>
+    internal virtual void CollectButtons(HashSet<ButtonId> into) { }
 }

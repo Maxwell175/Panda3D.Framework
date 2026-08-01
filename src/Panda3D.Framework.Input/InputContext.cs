@@ -47,11 +47,12 @@ internal sealed class InputContext : IInputContext
 
     public IReadOnlyList<InputAction> Actions => _actions;
 
-    internal IEnumerable<ButtonId> BoundButtons()
+    /// <summary>Adds every button this context binds to <paramref name="into"/>.</summary>
+    /// <remarks>Fills the caller's set rather than returning a sequence, which would allocate an iterator
+    /// per context and per action every frame.</remarks>
+    internal void CollectButtons(HashSet<ButtonId> into)
     {
-        foreach (var action in _actions)
-            foreach (var button in action.BoundButtons())
-                yield return button;
+        for (int i = 0; i < _actions.Count; i++) _actions[i].CollectButtons(into);
     }
 
     public void Dispose() => _runtime.RemoveContext(this);
