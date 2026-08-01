@@ -8,7 +8,7 @@ Playback and blending stay native: `Anim(...)` returns the engine's `AnimControl
 
 - `AddActors()` — registers `IActorLoader`.
 - `IActorLoader` — `Load`/`LoadAsync` for a single model + named anims, a multipart part map, or a full `ActorDefinition` (parts × LODs).
-- `IActor` — `Node`, `Character`, `Anim`/`TryAnim` (returns native `IAnimControl`), `Anims`, and blending (`EnableBlend`/`DisableBlend`/`SetBlendWeight`); advanced rigging behind `Rig`.
+- `IActor` — `Node`, `Character`, `Anim`/`TryAnim` (returns native `IAnimControl`), `Anims`, `BindAnim` (load one more clip after the actor is built), and blending (`EnableBlend`/`DisableBlend`/`SetBlendWeight`); advanced rigging behind `Rig`.
 - `IActorRig` (via `IActor.Rig`) — subparts (`MakeSubpart`), raw `Part` bundles, joint `ExposeJoint`/`ControlJoint`/`FreezeJoint`/`ReleaseJoint`, and LOD (`Lods`, `LodNode`, `SetAnimRateLod`).
 - `ActorInterval` — poses an animation from the timeline's time, so it composes into `Sequence`/`Parallel` and scrubs/reverses deterministically.
 - `ActorTimelines.CrossFade(...)` — native weight cross-fade between two clips (`CLerpAnimEffectInterval`).
@@ -25,6 +25,9 @@ ralph.Anim("walk").Loop(true);                 // native AnimControl handle
 // Half-body: wave with the arms while the legs keep walking.
 ralph.Rig.MakeSubpart("arms", new(["arm_*", "hand_*"], []));
 ralph.Anim("wave", part: "arms").Play();
+
+// clips the definition did not name, loaded when something asks for one
+ralph.BindAnim("cheer", "models/ralph-cheer.egg").Play();
 
 // In a cutscene: poses from timeline time, so scrub/reverse work.
 new ActorInterval(ralph, "walk", loop: true, duration: 3);
