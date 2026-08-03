@@ -1,44 +1,99 @@
 name: Publish
 
+# Independent publisher.  Takes a finished CI build run and ships that run's
+# exact package artifacts -- nothing is rebuilt here, so what is released is
+# byte-for-byte what CI built and tested.  Publishes to two places:
+#   * nuget.org, via Trusted Publishing (OIDC) -- no stored API key.
+#   * a GitHub release, tagged at the run's source commit.
+# Prerelease is inferred from the version: a "-preview" (any SemVer pre-release
+# label) marks the GitHub release as a prerelease.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Full version override (optional; default is <prefix>-preview.<commit count>)'
-        required: false
+      run_id:
+        description: 'CI run ID to publish (the numeric id in the CI run''s URL). Its "nupkg" artifact is published verbatim.'
+        required: true
+
+permissions:
+  id-token: write   # OIDC token for NuGet Trusted Publishing
+  contents: write   # create the GitHub release and its tag
+  actions: read     # download the artifact from the referenced CI run
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # The Trusted Publishing policy on nuget.org is scoped to this environment;
+    # the OIDC exchange only succeeds for a job that runs in it.
+    environment: production
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      # Default: <VersionPrefix>-preview.<commit count>. A manual dispatch may override with a full version.
-      - name: Resolve version
-        id: v
+      - name: Download packages from the CI run
+        uses: actions/download-artifact@v4
+        with:
+          name: nupkg
+          path: artifacts
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve version, prerelease flag, and source commit
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "arg=-p:Version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "arg=-p:VersionSuffix=preview.$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          pkg=$(ls artifacts/*.nupkg 2>/dev/null | head -1 || true)
+          if [ -z "$pkg" ]; then
+            echo "::error::No .nupkg files in the 'nupkg' artifact of run ${{ inputs.run_id }}."
+            exit 1
           fi
+          # Authoritative version comes from the package itself, not a rebuild.
+          version=$(unzip -p "$pkg" '*.nuspec' | sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' | head -1)
+          if [ -z "$version" ]; then
+            echo "::error::Could not read <version> from $pkg."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A SemVer pre-release label (the '-' in e.g. 0.1.0-preview.42) => prerelease.
+          case "$version" in
+            *-*) echo "prerelease=true"  >> "$GITHUB_OUTPUT" ;;
+            *)   echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+          # Tag the exact commit the run built from.
+          sha=$(gh run view "${{ inputs.run_id }}" --repo "${{ github.repository }}" --json headSha -q .headSha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Publishing $version from $sha"
 
-      - name: Pack
-        run: dotnet pack Panda3D.Framework.CI.slnf -c Release ${{ steps.v.outputs.arg }} -o artifacts
+      - name: NuGet login (Trusted Publishing, OIDC -> temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: Maxwell175
 
-      - name: Push to NuGet
+      - name: Push to nuget.org
         run: |
-          dotnet nuget push "artifacts/Panda3D.Framework*.nupkg" \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
+          dotnet nuget push "artifacts/*.nupkg" \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            flags+=(--prerelease)
+          else
+            flags+=(--latest)
+          fi
+          gh release create "v${{ steps.meta.outputs.version }}" artifacts/*.nupkg \
+            --repo "${{ github.repository }}" \
+            --target "${{ steps.meta.outputs.sha }}" \
+            --title "v${{ steps.meta.outputs.version }}" \
+            --notes "Published from CI run ${{ inputs.run_id }} (commit ${{ steps.meta.outputs.sha }})." \
+            "${flags[@]}"
