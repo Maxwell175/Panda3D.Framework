@@ -34,9 +34,15 @@ public static class RenderingServiceCollectionExtensions
     /// Registers the <c>igLoop</c> render task at <see cref="FrameSlots.Render"/>. Also marks that
     /// <c>RenderFrame</c> ticks the clock, so <c>AddClock</c> won't double-tick.
     /// </summary>
+    /// <remarks>
+    /// Also registers <c>AddStateGarbageCollection</c>: a rendering app interns a transform every frame
+    /// and nothing in the engine sweeps them (see that method). <c>ShowBase</c> schedules it at the same
+    /// point — sort 46, just before <c>igLoop</c>. A headless host must ask for it itself.
+    /// </remarks>
     public static IServiceCollection AddRendering(this IServiceCollection services)
     {
         services.AddEngine();
+        services.AddStateGarbageCollection();
         services.TryAddSingleton<IClockTickSource, RenderClockTickSource>();
         services.AddFrameTask("igLoop", FrameSlots.Render, sp =>
         {

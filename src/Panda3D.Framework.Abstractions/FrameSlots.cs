@@ -24,6 +24,13 @@ public static class FrameSlots
     /// <summary><c>collisionLoop</c> — explicit collision traverse.</summary>
     public const int Collision = 30;
 
+    /// <summary>
+    /// <c>garbageCollectStates</c> — sweeps Panda's interned <c>TransformState</c> and
+    /// <c>RenderState</c> tables. <c>ShowBase</c>'s own sort. Registered by <c>AddRendering</c>;
+    /// a headless host calls <c>AddStateGarbageCollection</c> itself.
+    /// </summary>
+    public const int StateCollection = 46;
+
     /// <summary><c>igLoop</c> — <c>engine.RenderFrame()</c>; renders every output. Omitted in headless builds.</summary>
     public const int Render = 50;
 

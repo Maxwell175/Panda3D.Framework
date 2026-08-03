@@ -34,6 +34,36 @@ public static class SchedulingServiceCollectionExtensions
         services.TryAddSingleton<IFrameScheduler, FrameScheduler>();
         return services;
     }
+
+    /// <summary>
+    /// Sweeps Panda's interned <c>TransformState</c> and <c>RenderState</c> tables once a frame, as
+    /// <c>ShowBase</c>'s <c>garbageCollectStates</c> task does. <c>AddRendering</c> calls this, so a
+    /// windowed app gets it free; a headless host that mutates a scene graph must call it itself.
+    /// </summary>
+    /// <remarks>
+    /// <para>Panda interns transforms and render states so equality is a pointer compare; an entry
+    /// whose last reference is gone stays in the table at a zero count until
+    /// <see cref="TransformState.GarbageCollect"/> runs. Nothing in the engine calls it —
+    /// <c>render_frame</c> does not — so an app that composes its own frame loop leaks for the life of
+    /// the process. It is invisible to a managed profiler: resident memory climbs while
+    /// <c>GC.GetTotalMemory</c> stays flat, because none of it is on the .NET heap.</para>
+    /// <para>Idempotent: the task is registered by name, so calling this and <c>AddRendering</c> leaves one.</para>
+    /// </remarks>
+    public static IServiceCollection AddStateGarbageCollection(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // When garbage-collect-states is off, TransformState/RenderState.GarbageCollect() are no-ops
+        // (the application has taken ownership of the tables), so don't register a task that can't act.
+        if (!new ConfigVariableBool("garbage-collect-states", true).GetValue()) return services;
+
+        return services.AddFrameTask("garbageCollectStates", FrameSlots.StateCollection, _ =>
+        {
+            TransformState.GarbageCollect();
+            RenderState.GarbageCollect();
+            return TaskResult.Continue;
+        });
+    }
 }
 
 /// <summary>Applies clock pacing and the ticking-chain choice at host start.</summary>
